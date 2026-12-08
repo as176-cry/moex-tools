@@ -4,6 +4,7 @@
 сохраняет начало сырых ответов в data/diag.json.
 """
 import json, re, time, urllib.request, datetime, pathlib
+from moex_tls import get_iss
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data"
 OUT.mkdir(exist_ok=True)
@@ -12,6 +13,8 @@ diag = {"run": datetime.datetime.utcnow().isoformat() + "Z", "attempts": []}
 
 
 def get(url):
+    if urllib.parse.urlsplit(url).hostname == "iss.moex.com":
+        return get_iss(url, headers=UA, timeout=60)
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.status, r.headers.get("Content-Type", ""), r.read().decode("utf-8", "replace")
