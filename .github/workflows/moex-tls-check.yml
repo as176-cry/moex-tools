@@ -1,0 +1,34 @@
+name: Verify MOEX TLS
+on:
+  pull_request:
+    paths:
+      - '**/moex_tls.py'
+      - '.github/workflows/moex-tls-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify CA and live ISS JSON (no secrets or writes)
+        run: |
+          python - <<'PY'
+          import json
+          from scripts.moex_tls import get_iss, moex_context
+          assert moex_context().check_hostname
+          for url, key in [
+              ("https://iss.moex.com/iss/engines/futures/markets/forts/securities.json?iss.only=securities", "securities"),
+              ("https://iss.moex.com/iss/rms/engines/stock/objects/marketrates.json?iss.meta=off", "marketrates"),
+          ]:
+              status, _, body = get_iss(url)
+              assert status == 200
+              data = json.loads(body)
+              assert data[key]["data"], url
+              print(key, len(data[key]["data"]))
+          PY
